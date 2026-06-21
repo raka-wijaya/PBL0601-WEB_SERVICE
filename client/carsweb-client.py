@@ -53,6 +53,30 @@ def readcar():
 def updatecar():
     return render_template('updatecar.html', appType=appType)
 
+@app.route('/updatecarsave', methods=['GET','POST'])
+def updatecarsave():
+    fName = request.form['carName']
+    fBrand = request.form['newBrand']
+    fModel = request.form['newModel']
+    fPrice = request.form['newPrice']
+
+    datacar = {
+        "carname" : fName,
+        "newbrand" : fBrand, 
+        "newmodel" : fModel,
+        "newprice" : fPrice
+    }
+    
+    datacar_json = json.dumps(datacar)
+
+    alamatserver = "http://localhost:5012/cars/"
+    
+    headers = {'Content-Type':'application/json', 'Accept':'text/plain'}
+
+    kirimdata = requests.put(alamatserver, data=datacar_json, headers=headers)
+
+    return redirect(url_for('readcar'))
+
 @app.route('/deletecar')
 def deletecar():
     return render_template('deletecar.html', appType=appType)
@@ -77,7 +101,20 @@ def deletecarsave():
 
 @app.route('/searchcar')
 def searchcar():
-    return render_template('searchcar.html', appType=appType)
+    query = request.args.get('query', '')
+    results = None
+    if query:
+        results = []
+        alamatserver = "http://localhost:5012/cars"
+        try:
+            datas = requests.get(alamatserver)
+            all_cars = json.loads(datas.text)
+            for car in all_cars:
+                if (query.lower() in car.get('carname', '').lower()) or (query.lower() in car.get('carbrand', '').lower()):
+                    results.append(car)
+        except Exception as e:
+            print("Error retrieving/filtering data:", e)
+    return render_template('searchcar.html', appType=appType, results=results)
 
 if __name__ == '__main__':
     
